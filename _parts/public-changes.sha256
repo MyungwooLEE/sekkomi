@@ -1,3 +1,2 @@
-# public/ change list for scripts/verify-public-sha.cjs (see the script header).
-# Format: <sha256>  <path> -- one line per public/ text file changed since the last deploy.
-# Generate from the LOCAL verified copy BEFORE push: node scripts/verify-public-sha.cjs --reset <files...>
+d096c00490935a610ad4f6beb72813476499a73d93cf05cb8949651c6d757101  public/blog/sangsokse-myeonje-hando.html
+5cc330eddc257887c1104b38fc6f482fcdbfeffe2c3b7442e374d62d6aae23f5  public/sitemap-blog.xml
