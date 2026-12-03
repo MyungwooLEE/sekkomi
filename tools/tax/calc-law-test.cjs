@@ -16,7 +16,7 @@ const code = ['let A={};', 'const NOWY=2026,NOWM=11;',
   grab('function addMonths(', '\n') + '\n',
   grab('const RX_GG_1015', '/* ================= flow'),
   grab('const BR=', '/* ================= scenarios'),
-  'this.E={isAdj,adjHistoryUnknown,temp2Months,calc,setA:a=>{A=a}};'].join('\n');
+  'this.E={isAdj,adjHistoryUnknown,temp2Months,calc,BR,setA:a=>{A=a}};'].join('\n');
 const ctx = {}; vm.createContext(ctx); vm.runInContext(code, ctx); const E = ctx.E;
 
 let fail = 0, n = 0;
@@ -62,6 +62,58 @@ ok(Math.round(r.total) === 0, '상가주택 12억 이하·주거 70% → 전부 
 // [6] 2026 세법개정안(국회 심사 중) — 2027년 이후 양도일 고지가 결과 화면에 있어야 한다(2026-11-25).
 //     의결되면 tools/tax/reform-2026/reform.cjs 로 엔진을 바꾸고, 이 테스트는 '반영됨' 문구 확인으로 바꾼다.
 ok(s.includes('data-reform="2026-pending"') && s.includes('ymNum(A.saleDate.y,A.saleDate.m)>=ymNum(2027,1)'), '2027년 이후 양도 — 개정안 심사 중 고지 존재');
+
+// [7] 기준선 감사 — 2026-12-04 월 첫 금요일(운영 기준 §16.4). 현행법 전체 대조.
+//     2026-12-02 국회 본회의 의결분은 [R] 절차상 반영 대상이 아니다 — 아래 사례는 전부 2026년 양도분이라
+//     2027년 이후 분기가 생겨도 기대값이 바뀌지 않는다. 감사 초안 28항이 전부 PASS 했고,
+//     그중 1항(비조정 2주택 표1 12%)은 [2]에 이미 있어 빼고 27항을 올렸다.
+// [7-1] 기본세율표 8구간 — 소득세법 §55① (2023-01-01 시행 현행)
+;(() => {
+  const want = [[1400,6,0],[5000,15,126],[8800,24,576],[15000,35,1544],[30000,38,1994],[50000,40,2594],[100000,42,3594],[Infinity,45,6594]];
+  ok(E.BR.length === 8, '기본세율 구간 수 8 (실측 ' + E.BR.length + ')');
+  want.forEach((w, i) => { const g = E.BR[i] || [];
+    ok(g[0] === w[0] && g[1] === w[1] && g[2] === w[2], '기본세율 ' + w[1] + '% 한도 ' + w[0] + ' 누진공제 ' + w[2] + '만 (실측 ' + g.join('/') + ')'); });
+})();
+// [7-2] 단기보유세율 — 소득세법 §104①2·3호 (주택 1년 미만 70%·2년 미만 60% / 그 외 50%·40%), 일반세율과 비교과세
+r = run(base({ acqDate: { y: 2026, m: 3 } }));
+ok(r.shortRate === 70 && Math.round(r.total) === 21368, '주택 보유 9개월 → 70%·21,368만 (수기: max(27,750×70%, 27,750×38%−1,994) = 19,425 ×1.1)');
+r = run(base({ acqDate: { y: 2025, m: 6 } }));
+ok(r.shortRate === 60 && Math.round(r.total) === 18315, '주택 보유 18개월 → 60%·18,315만 (수기: 27,750×60% = 16,650 ×1.1)');
+r = run(base({ acqDate: { y: 2024, m: 6 } }));
+ok(r.shortRate === 0, '주택 보유 30개월 → 단기세율 없음');
+r = run(base({ acqDate: { y: 2026, m: 3 }, ptype: 'officetel', offiUse: 'biz' }));
+ok(r.shortRate === 50 && Math.round(r.total) === 15263, '업무용 오피스텔 보유 9개월 → 50%·15,263만 (수기: 27,750×50% = 13,875 ×1.1)');
+r = run(base({ acqDate: { y: 2025, m: 6 }, ptype: 'officetel', offiUse: 'biz' }));
+ok(r.shortRate === 40 && Math.round(r.total) === 12210, '업무용 오피스텔 보유 18개월 → 40%·12,210만 (수기: 27,750×40% = 11,100 ×1.1)');
+// [7-3] 장기보유특별공제 — 소득세법 §95② 표2(보유 4%/년 + 거주 4%/년, 각 40% 한도) · 표1(보유 2%/년, 30% 한도)
+const hi7 = base({ salePrice: 200000, acqDate: { y: 2011, m: 6 }, resMonthsNow: 180 });
+r = run(hi7);
+ok(r.ltdRate === 80, '1주택 20억·보유 15년·거주 15년 → 표2 80%');
+ok(Math.round(r.total) === 2456, '같은 사례 2,456만 (수기: 안분 55,200 → 공제 80% → 11,040 − 250 = 10,790 ×35% − 1,544 = 2,232.5 ×1.1)');
+r = run(base({ salePrice: 200000, acqDate: { y: 2011, m: 6 }, resMonthsNow: 60 }));
+ok(r.ltdRate === 60, '보유 15년·거주 5년 → 40 + 20 = 60%');
+r = run(base({ salePrice: 200000, acqDate: { y: 2021, m: 6 }, resMonthsNow: 60 }));
+ok(r.ltdRate === 40, '보유 5년·거주 5년 → 20 + 20 = 40%');
+r = run(base({ acqDate: { y: 2024, m: 1 }, otherCount: 1, otherAcq: { y: 2018, m: 1 }, address: { region: '부산 해운대구' } }));
+ok(r.ltdRate === 0, '보유 2년 11개월 → 표1 미적용 (3년부터 시작)');
+// [7-4] 12억 초과 고가주택 안분 — 소득세법 시행령 §160①
+r = run(hi7);
+ok(Math.abs(r.taxableGain - 55200) < 0.5, '20억·양도차익 138,000만 → 과세대상 55,200만 (수기: 138,000 × (200,000−120,000)/200,000)');
+r = run(base({ salePrice: 130000, acqDate: { y: 2011, m: 6 }, resMonthsNow: 180 }));
+ok(Math.abs(r.taxableGain - 68000 / 13) < 0.01, '13억 → 과세대상 68,000/13 = 5,230.8만');
+// [7-5] 1세대1주택 비과세 기준금액 12억 — 소득세법 §89①3호·시행령 §154·§156
+r = run(base({ salePrice: 120000, acqDate: { y: 2011, m: 6 }, resMonthsNow: 180 }));
+ok(r.exemptType === 'full' && Math.round(r.total) === 0, '양도가액 정확히 12억 → 전액 비과세');
+r = run(base({ salePrice: 120001, acqDate: { y: 2011, m: 6 }, resMonthsNow: 180 }));
+ok(r.exemptType === 'partial', '12억 + 1만원 → 일부 과세');
+// [7-6] 다주택 중과 — 소득세법 §104⑦(3주택 이상 +30%p) · 중과 유예 2026-05-09 종료
+r = run(base({ otherCount: 2, otherAcq: { y: 2018, m: 1 } }));
+ok(r.surcharge === 30 && Math.round(r.total) === 18564, '조정 3주택 → +30%p·18,564만 (수기: 27,750×68% − 1,994 = 16,876 ×1.1)');
+ok(r.ltdRate === 0, '중과 대상은 장특공 배제');
+r = run(base({ otherCount: 1, otherAcq: { y: 2018, m: 1 }, saleDate: { y: 2026, m: 4 }, acqDate: { y: 2015, m: 3 } }));
+ok(r.surcharge === 0, '2026-04 양도(중과 유예 중) → 중과 0');
+r = run(base({ otherCount: 1, otherAcq: { y: 2018, m: 1 }, saleDate: { y: 2026, m: 5 }, acqDate: { y: 2015, m: 3 } }));
+ok(r.surcharge === 20, '2026-05 양도 → 중과 +20%p');
 
 console.log((fail ? 'FAIL ' + fail + ' / ' : 'ALL PASS ') + n + ' tests');
 process.exit(fail ? 1 : 0);
