@@ -84,7 +84,7 @@ if (mode === '--report') {
   const idx = path.join(root, 'public', 'index.html');
   if (fs.existsSync(idx)) {
     const html = fs.readFileSync(idx, 'utf8');
-    out.push('public_index_sha256=' + sha('public/index.html'), 'marker_data_reform_2026_pending=' + (html.split('data-reform="2026-pending"').length - 1));
+    out.push('public_index_sha256=' + sha('public/index.html'), 'marker_data_reform_notice=' + (html.split('data-reform="2026-passed"').length - 1));
   }
   fs.writeFileSync(REPORT, out.join('\n') + '\n');
   log('wrote public/build-guard.txt'); out.forEach(l => console.log('  ' + l));
