@@ -337,7 +337,7 @@ function renderS05(){
     +'<div class="amt" id="resAmt" data-t="'+R.total+'">'+fmtMan(R.total)+'</div>'
     +'<div class="say">'+headerMent+'</div>'
     +(maxSave>0?'<div class="rh-save">이 중 <b>최대 '+fmtMan(maxSave)+'</b> 줄일 여지가 있어요</div>':'')
-    +'<div class="rh-trust">📅 세법 기준일 '+LAW_ASOF+' · 최신 개정 자동 반영</div>'
+    +'<div class="rh-trust">📅 세법 기준일 '+LAW_ASOF+' · 시행 중인 법 기준</div>'
     +'</div>';
 
   /* ── ② 계산 과정 존: 영수증형 카드 1장 ── */
@@ -415,14 +415,19 @@ function renderS05(){
 
   /* 면책 — 핵심 1줄 상시 노출 + 상세 접힘 */
   html+='<div class="dis-always">이 금액은 입력값 기반 <b>예상치</b>예요. 실제 신고 전 세무사 확인을 권해드려요.</div>';
-  /* 2027년 이후 양도 — 2026 세법개정안 국회 심사 중(2026-11-25 추가). 통과되면 엔진에 반영하고 이 문구를 바꾼다: claude/세제개편안-통과대비-2026-11-25.md */
-  if(R.total>0&&ymNum(A.saleDate.y,A.saleDate.m)>=ymNum(2027,1))html+='<div class="dday-line" data-reform="2026-pending">⚠ <b>2027년 이후 양도분은 세법이 바뀔 수 있어요.</b> 이 금액은 지금 법 기준이에요. 국회에서 심사 중인 개정안(2027년부터 다주택 중과 완화·10년 거주 1주택 기본공제 2,500만 원, 2028년부터 장기보유특별공제를 거주 기간 중심으로 개편)이 통과되면 세금이 달라져요. 확정되면 계산기에 반영할게요.</div>';
+  /* 2027년 이후 양도 — 2026 세법개정안이 2026-12-02 국회 본회의에서 의결됐다(2026-12-04 문구 교체).
+     엔진은 아직 현행법 기준이다. 의결안 조문 원문을 확보하지 못해 수치를 반영하지 않았다 —
+     claude/세제개편안-의결-diff-2026-12-03.md 에 「확인」으로 적을 수 있는 행이 0이다.
+     수치 반영은 1차 자료 확보 후 별도 작업이다. data-reform 속성은 이 고지의 내부 훅이고
+     calc-law-test [6]·scripts/verify-public-sha.cjs --report 가 센다. */
+  if(R.total>0&&ymNum(A.saleDate.y,A.saleDate.m)>=ymNum(2027,1))html+='<div class="dday-line" data-reform="2026-passed">⚠ <b>2027년 이후 양도분은 이 금액과 달라질 수 있어요.</b> 이 금액은 <b>지금 법(현행) 기준</b>이에요. 2026년 12월 2일 국회 본회의에서 세법 개정안이 통과됐어요 — 다주택 중과 한시 완화, 10년 거주 1주택 기본공제 확대, 장기보유특별공제를 거주 기간 중심으로 개편하는 내용이에요. <b>이 계산기는 아직 그 개정 내용을 반영하지 않았어요.</b> 개정 조문 원문을 확인한 뒤 반영할게요 — 그때까지는 2027년 이후 양도를 계획하신다면 이 금액을 그대로 쓰지 마세요.</div>';
   html+='<details class="dis"><summary>이 결과의 가정 &amp; 유의사항 자세히</summary><div>'
     +'• 양도일: '+fmtYM(A.saleDate.y,A.saleDate.m)+' 기준 (월 중간일 가정) — 실제 매도일에 따라 달라질 수 있어요<br>'
     +'• 부대비용: 영수증·세금계산서 증빙이 있어야 인정돼요'
     +(A.converted?'<br>• 취득가를 환산값으로 추정 계산했어요. 실제 자료가 있으면 결과가 달라질 수 있어요':'')
     +(R.surcharge&&ymNum(A.saleDate.y,A.saleDate.m)<=ymNum(2026,11)?'<br>• 2026.5.9 이전에 매매계약을 체결하셨다면 중과 유예 보완조치(계약 후 4~6개월 내 양도) 대상일 수 있어요':'')
     +(adjHistoryUnknown(A.address.region,A.acqDate.y,A.acqDate.m)?'<br>• '+fmtYM(A.acqDate.y,A.acqDate.m)+' 취득 당시 이 지역의 조정대상지역 지정 여부는 이 계산에 반영되지 않았어요. 그때 조정대상지역이었다면 비과세에 거주 2년 요건이 붙어 결과가 달라져요':'')
+    +(!R.exempt&&R.needRes&&R.resM<24&&R.holdMonths>=24&&(R.totalHouses===1||R.temp2)?'<br>• <b>상생임대주택 특례는 이 계산에 반영되지 않았어요.</b> 해당되시면 거주 2년을 채우지 않아도 1세대1주택 비과세일 수 있어요 — 따로 확인해 주세요':'')
     +(R.temp2&&A.otherAcq&&A.otherAcq.y===2026&&A.otherAcq.m===8?'<br>• 신규 주택을 2026.8.3 이전에 취득했거나 그 전에 계약·계약금을 냈다면 처분 기한은 3년이에요(이 계산은 8월 취득을 2년으로 봤어요)':'')
     +(A.ptype==='mixed'&&R.salePrice>120000?'<br>• 12억 초과 상가주택은 주택 부분만 주택으로 봐요. 이 계산은 간이 방식이라 상가 부분 세금이 적게 나올 수 있어요':'')
     +(A.method==='gift'?'<br>• 이월과세(증여자 취득가 재계산)는 이 계산에 반영되지 않았어요. 해당되면 세금이 늘 수 있어요':'')
