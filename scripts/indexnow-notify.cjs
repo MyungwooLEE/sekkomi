@@ -11,8 +11,18 @@
  * Runs at the end of the Netlify build command with "|| true". Never throws.
  *
  * URL selection:
- *   1) git diff CACHED_COMMIT_REF..COMMIT_REF under public/blog, public/index.html,
- *      public/data  -> changed pages only (normal mode)
+ *   1) git diff CACHED_COMMIT_REF..COMMIT_REF under public/ and _parts/
+ *      -> changed pages only (normal mode). Recognised files (fileToUrl):
+ *        public/blog/*.html, public/blog/index.html, public/data/index.html, public/index.html
+ *        public/<name>.html directly under public/  -> https://sekkomi.com/<name>
+ *          only when that URL is listed in sitemap-core.xml (so admin.html etc. never go out)
+ *        _parts/index.html.part*, _parts/landing-below.html, _parts/landing-desktop.html
+ *          -> https://sekkomi.com/  (the capital-gains calculator is assembled from these at
+ *          build time; the committed public/index.html never changes, so its own diff is empty)
+ *      2026-12-15: before this, only public/blog, public/index.html and public/data were
+ *      watched. The gift-tax calculator (/jeungyeose-gyesangi, live since 2026-12-02) was
+ *      never notified, and Naver Search Advisor showed no crawl record for it on 2026-12-11
+ *      (ops/data/naver-2026-12-11.md).
  *   2) if the diff is unavailable, or today <= SEED_UNTIL (one-time catch-up
  *      window for the ~50 pages the engines never received), submit every
  *      URL listed in sitemap-core.xml + sitemap-blog.xml
@@ -63,8 +73,14 @@ function sitemapUrls(file) {
   } catch (e) { return []; }
 }
 
-function fileToUrl(f) {
+function fileToUrl(f, core) {
   if (f === 'public/index.html') return 'https://' + HOST + '/';
+  if (/^_parts\/(index\.html\.part\d+|landing-below\.html|landing-desktop\.html)$/.test(f)) return 'https://' + HOST + '/';
+  const top = f.match(/^public\/([A-Za-z0-9._-]+)\.html$/);
+  if (top) {
+    const u = 'https://' + HOST + '/' + top[1];
+    return core && core.has(u) ? u : null;
+  }
   if (f === 'public/blog/index.html') return 'https://' + HOST + '/blog/';
   if (f === 'public/data/index.html') return 'https://' + HOST + '/data/';
   const m = f.match(/^public\/blog\/([A-Za-z0-9._-]+)\.html$/);
@@ -72,14 +88,14 @@ function fileToUrl(f) {
   return null;
 }
 
-function changedUrls() {
+function changedUrls(core) {
   const a = process.env.CACHED_COMMIT_REF;
   const b = process.env.COMMIT_REF;
   if (!a || !b || a === b) { log('no commit range (' + a + '..' + b + ')'); return null; }
   try {
-    const out = cp.execSync('git diff --name-only ' + a + ' ' + b + ' -- public/blog public/index.html public/data',
+    const out = cp.execSync('git diff --name-only ' + a + ' ' + b + ' -- public _parts',
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-    return out.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).map(fileToUrl).filter(Boolean);
+    return out.split('\n').map(function (s) { return s.trim(); }).filter(Boolean).map(function (f) { return fileToUrl(f, core); }).filter(Boolean);
   } catch (e) { log('git diff unavailable: ' + (e && e.message)); return null; }
 }
 
@@ -115,8 +131,9 @@ function post(endpoint, body) {
 async function main() {
   try {
     const noindex = readNoindex();
-    const all = sitemapUrls('sitemap-core.xml').concat(sitemapUrls('sitemap-blog.xml'));
-    let urls = changedUrls();
+    const coreList = sitemapUrls('sitemap-core.xml');
+    const all = coreList.concat(sitemapUrls('sitemap-blog.xml'));
+    let urls = changedUrls(new Set(coreList));
     const seed = todayKST() <= SEED_UNTIL;
     if (urls === null) { log('falling back to full sitemap list'); urls = all.slice(); }
     if (seed) { log('seed window active until ' + SEED_UNTIL + ' - adding full sitemap list'); urls = urls.concat(all); }
@@ -130,6 +147,7 @@ async function main() {
     if (urls.length === 0) { log('nothing to submit'); return; }
     if (!fs.existsSync(path.join(PUB, KEY + '.txt'))) { log('key file missing in public/ - skip'); return; }
     log('submitting ' + urls.length + ' url(s)');
+    urls.slice(0, 20).forEach(function (u) { log('  ' + u); });
     const body = { host: HOST, key: KEY, keyLocation: KEY_LOCATION, urlList: urls.slice(0, 10000) };
     const results = await Promise.all(ENDPOINTS.map(function (ep) { return post(ep, body); }));
     results.forEach(log);
