@@ -1,0 +1,33 @@
+{
+  "run_date": "2026-12-18",
+  "session": "지휘(예약, 금 15:23 KST)",
+  "query": "ops/scoreboard/README.md의 쿼리 그대로",
+  "first_day": "20261119",
+  "last_day": "20261216",
+  "days": 28,
+  "users_28d": 940,
+  "calc_visitors_28d": 51,
+  "complete_users_28d": 6,
+  "compare_4w_ago": "기준선 없음 — 4주 전 파일이 없다. 있는 것은 2026-12-11 기준선(창 11-12~12-09, 946 · 55 · 10)이고 이번 창과 21일이 겹친다. 한 주 차이를 추세로 읽지 않는다",
+  "targets_2027-01-08": {"users_28d": 1200, "calc_visitors_28d": 150},
+  "bets": {
+    "01-jutaeksu-cluster": {"metric": "users_28d", "value": 940, "path_condition": "없음(핵심 쿼리 그대로)"},
+    "02-calculators": {
+      "metric": "calc_visitors_28d", "value": 51,
+      "by_page": [
+        {"path_condition": "RTRIM(path,'/') IN ('')", "visitors_28d": 50},
+        {"path_condition": "RTRIM(path,'/') IN ('/jeungyeose-gyesangi')", "visitors_28d": 2,
+         "note": "그중 d>='20261215'(본문 배포 뒤, 창 안 2일)는 0. 표본 2일이라 신호로 읽지 않는다"}
+      ]
+    }
+  },
+  "event_check": {
+    "what": "2026-12-11 GTM 버전 4 게시분이 GA4에 실제로 찍히는지(같은 CTE · 같은 봇 필터, d>='20261212', 창 끝 20261216)",
+    "blog_article_view": 199,
+    "blog_page_view_same_days": 205,
+    "blog_cta_click": 7,
+    "start_calc_gift": 1,
+    "calc_complete_gift": 0,
+    "note": "핵심 숫자가 아니다. 동작 확인용. calc_complete_gift 0은 증여 계산기 방문이 거의 없는 기간의 0이라 태그 고장인지 이용 없음인지 가르지 못한다"
+  }
+}
