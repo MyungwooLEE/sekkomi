@@ -1,0 +1,47 @@
+{
+  "run_date": "2026-12-25",
+  "session": "지휘(예약, 금 15:23 KST)",
+  "query": "ops/scoreboard/README.md의 쿼리 그대로",
+  "first_day": "20261126",
+  "last_day": "20261223",
+  "days": 28,
+  "users_28d": 958,
+  "calc_visitors_28d": 60,
+  "complete_users_28d": 10,
+  "compare_4w_ago": "기준선 없음 — 4주 전(11-27 무렵) 파일이 없다. 가장 이른 값은 2026-12-11 기준선(창 11-12~12-09, 946 · 55 · 10)이고 이번 창과 14일이 겹친다. 지난주(12-18, 창 11-19~12-16)는 940 · 51 · 6이고 21일이 겹친다. 추세로 읽지 않는다",
+  "targets_2027-01-08": {
+    "users_28d": 1200,
+    "calc_visitors_28d": 150
+  },
+  "bets": {
+    "01-jutaeksu-cluster": {
+      "metric": "users_28d",
+      "value": 958,
+      "path_condition": "없음(핵심 쿼리 그대로)"
+    },
+    "02-calculators": {
+      "metric": "calc_visitors_28d",
+      "value": 60,
+      "by_page": [
+        {
+          "path_condition": "RTRIM(path,'/') IN ('')",
+          "visitors_28d": 59
+        },
+        {
+          "path_condition": "RTRIM(path,'/') IN ('/jeungyeose-gyesangi')",
+          "visitors_28d": 2,
+          "note": "그중 d>='20261215'(본문 배포 뒤, 창 안 9일)는 0. 배포 전 19일에 2명이라 9일의 기대값이 1명 안팎이다 — 기대값 5 미만이라 판단을 유보한다"
+        }
+      ]
+    }
+  },
+  "event_check": {
+    "what": "같은 CTE · 같은 봇 필터, 창 끝 20261223",
+    "blog_article_view_since_1212": 462,
+    "blog_cta_click_since_1212": 23,
+    "blog_cta_click_top_since_1223": 0,
+    "start_calc_gift_since_1212": 1,
+    "calc_complete_gift_since_1212": 0,
+    "note": "핵심 숫자가 아니다. cta_position=top 상자 3개는 12-23 배포라 창 안이 1일뿐이다 — 0을 신호로 읽지 않는다. calc_complete_gift 0은 증여 계산기 방문이 거의 없는 기간의 0이라 태그 고장과 구분하지 못한다"
+  }
+}
